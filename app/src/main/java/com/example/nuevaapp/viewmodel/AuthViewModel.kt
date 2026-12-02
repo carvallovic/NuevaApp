@@ -3,6 +3,8 @@ package com.example.nuevaapp.viewmodel
 import android.util.Patterns
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.nuevaapp.network.LoginRequestDto
+import com.example.nuevaapp.network.RetrofitClient
 import com.example.nuevaapp.repository.AuthRepository
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -59,11 +61,16 @@ class AuthViewModel(private val authRepository: AuthRepository) : ViewModel() {
                 return@launch
             }
 
-            // 2. Simulamos el tiempo de consulta a la BD (0.8 segundos)
+            // 2. Simulamos el tiempo de consulta (0.8 segundos)
             delay(800)
 
-            // 3. Consultar a la base de datos SQLite (tabla_usuarios)
-            val usuario = authRepository.autenticar(email.trim().lowercase(), clave)
+            // 3. Consultar primero al Backend Spring Boot vía Retrofit, y si falla (offline), consultar a Room SQLite local
+            var usuario: com.example.nuevaapp.model.Usuario? = null
+            try {
+                usuario = RetrofitClient.apiService.login(LoginRequestDto(email.trim().lowercase(), clave))
+            } catch (_: Exception) {
+                usuario = authRepository.autenticar(email.trim().lowercase(), clave)
+            }
 
             if (usuario != null) {
                 val role = when (usuario.perfil.uppercase()) {
@@ -77,7 +84,7 @@ class AuthViewModel(private val authRepository: AuthRepository) : ViewModel() {
                 _currentUserEmail.value = usuario.correo
                 _authState.value = AuthState.Success(role)
             } else {
-                _authState.value = AuthState.Error("Correo o contraseña incorrectos en la base de datos")
+                _authState.value = AuthState.Error("Correo o contraseña incorrectos en el servidor o base local")
             }
         }
     }

@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.nuevaapp.model.Equipo
 import com.example.nuevaapp.model.EquipoUiState
+import com.example.nuevaapp.network.RetrofitClient
 import com.example.nuevaapp.repository.EquipoRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.*
@@ -75,7 +76,15 @@ class EquipoViewModel(private val repository: EquipoRepository) : ViewModel() {
                 clienteId = clienteId,
                 clienteNombre = clienteNombre
             )
+            // 1. Guardar localmente en Room SQLite
             repository.insertarEquipo(nuevo)
+            // 2. Sincronizar con el Backend Spring Boot vía Retrofit
+            try {
+                RetrofitClient.apiService.crearEquipo(nuevo)
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+
             _uiState.update { it.copy(error = null) }
         }
     }
@@ -87,14 +96,29 @@ class EquipoViewModel(private val repository: EquipoRepository) : ViewModel() {
         }
 
         viewModelScope.launch {
+            // 1. Actualizar localmente en Room SQLite
             repository.actualizarEquipo(equipo)
+            // 2. Sincronizar con el Backend Spring Boot vía Retrofit
+            try {
+                RetrofitClient.apiService.actualizarEquipo(equipo.id, equipo)
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+
             _uiState.update { it.copy(error = null) }
         }
     }
 
     fun borrarEquipo(equipo: Equipo) {
         viewModelScope.launch {
+            // 1. Eliminar localmente en Room SQLite
             repository.eliminarEquipo(equipo)
+            // 2. Sincronizar con el Backend Spring Boot vía Retrofit
+            try {
+                RetrofitClient.apiService.eliminarEquipo(equipo.id)
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
         }
     }
 }
