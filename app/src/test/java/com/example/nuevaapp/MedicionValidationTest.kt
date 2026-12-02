@@ -5,9 +5,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * Pruebas unitarias locales para validar las reglas de negocio de las mediciones de Induztek.
- */
+
 class MedicionValidationTest {
 
     @Test

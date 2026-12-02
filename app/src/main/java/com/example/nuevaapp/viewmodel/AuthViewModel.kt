@@ -52,7 +52,14 @@ class AuthViewModel(private val authRepository: AuthRepository) : ViewModel() {
                 _authState.value = AuthState.Error("Los campos no pueden estar vacíos")
                 return@launch
             }
-            if (!Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
+            val emailMatcher = Patterns.EMAIL_ADDRESS?.matcher(email)
+            val isValidEmail = if (emailMatcher != null) {
+                emailMatcher.matches()
+            } else {
+                email.contains("@") && email.contains(".")
+            }
+
+            if (!isValidEmail) {
                 _authState.value = AuthState.Error("Ingresa un correo válido")
                 return@launch
             }

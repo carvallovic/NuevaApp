@@ -45,6 +45,7 @@ fun EquipoScreen(
     var expandedCliente by remember { mutableStateOf(false) }
 
     var equipoEnEdicion by remember { mutableStateOf<Equipo?>(null) }
+    var equipoAEliminar by remember { mutableStateOf<Equipo?>(null) }
 
     val context = LocalContext.current
 
@@ -192,30 +193,37 @@ fun EquipoScreen(
                     val finalClienteNombre = if (userRole == UserRole.CLIENTE) currentUserName else selectedClienteText.substringAfter("- ").ifBlank { "Cliente Genérico" }
 
                     if (equipoEnEdicion == null) {
-                        viewModel.agregarEquipo(nombre, codigo, ubicacion, estado, finalClienteId, finalClienteNombre)
-                    } else {
-                        equipoEnEdicion?.let { equipo ->
-                            viewModel.editarEquipo(
-                                equipo.copy(
-                                    nombre = nombre,
-                                    codigo = codigo,
-                                    ubicacion = ubicacion,
-                                    estado = estado,
-                                    clienteId = finalClienteId,
-                                    clienteNombre = finalClienteNombre
-                                )
-                            )
+                        viewModel.agregarEquipo(nombre, codigo, ubicacion, estado, finalClienteId, finalClienteNombre) {
+                            nombre = ""
+                            codigo = ""
+                            ubicacion = ""
+                            estado = "Operativo"
+                            if (userRole != UserRole.CLIENTE) {
+                                selectedClienteId = 0
+                                selectedClienteText = ""
+                            }
                         }
-                        equipoEnEdicion = null
-                    }
-                    if (state.error == null) {
-                        nombre = ""
-                        codigo = ""
-                        ubicacion = ""
-                        estado = "Operativo"
-                        if (userRole != UserRole.CLIENTE) {
-                            selectedClienteId = 0
-                            selectedClienteText = ""
+                    } else {
+                        val editingId = equipoEnEdicion?.id ?: return@Button
+                        val equipoAActualizar = Equipo(
+                            id = editingId,
+                            nombre = nombre,
+                            codigo = codigo,
+                            ubicacion = ubicacion,
+                            estado = estado,
+                            clienteId = finalClienteId,
+                            clienteNombre = finalClienteNombre
+                        )
+                        viewModel.editarEquipo(equipoAActualizar) {
+                            equipoEnEdicion = null
+                            nombre = ""
+                            codigo = ""
+                            ubicacion = ""
+                            estado = "Operativo"
+                            if (userRole != UserRole.CLIENTE) {
+                                selectedClienteId = 0
+                                selectedClienteText = ""
+                            }
                         }
                     }
                 },
@@ -268,11 +276,37 @@ fun EquipoScreen(
                             selectedClienteId = it.clienteId
                             selectedClienteText = if (it.clienteId > 0) "${it.clienteId} - ${it.clienteNombre}" else ""
                         },
-                        onDelete = { viewModel.borrarEquipo(it) }
+                        onDelete = { equipoAEliminar = it }
                     )
                 }
             }
         }
+    }
+
+    // Modal de confirmación para eliminar equipo
+    equipoAEliminar?.let { equipo ->
+        AlertDialog(
+            onDismissRequest = { equipoAEliminar = null },
+            title = { Text("Confirmar eliminación") },
+            text = {
+                Text("¿Estás seguro de que deseas eliminar el equipo \"${equipo.nombre}\" (TAG: ${equipo.codigo})? Esta acción no se puede deshacer.")
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.borrarEquipo(equipo)
+                        equipoAEliminar = null
+                    }
+                ) {
+                    Text("Eliminar", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { equipoAEliminar = null }) {
+                    Text("Cancelar")
+                }
+            }
+        )
     }
 }
 

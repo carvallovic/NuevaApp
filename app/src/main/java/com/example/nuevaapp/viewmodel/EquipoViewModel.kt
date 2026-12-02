@@ -61,7 +61,7 @@ class EquipoViewModel(private val repository: EquipoRepository) : ViewModel() {
         }
     }
 
-    fun agregarEquipo(nombre: String, codigo: String, ubicacion: String, estado: String, clienteId: Int, clienteNombre: String) {
+    fun agregarEquipo(nombre: String, codigo: String, ubicacion: String, estado: String, clienteId: Int, clienteNombre: String, onSuccess: () -> Unit) {
         if (nombre.isBlank() || codigo.isBlank() || clienteId <= 0) {
             _uiState.update { it.copy(error = "Nombre, código y cliente son obligatorios.") }
             return
@@ -86,10 +86,11 @@ class EquipoViewModel(private val repository: EquipoRepository) : ViewModel() {
             }
 
             _uiState.update { it.copy(error = null) }
+            onSuccess()
         }
     }
 
-    fun editarEquipo(equipo: Equipo) {
+    fun editarEquipo(equipo: Equipo, onSuccess: () -> Unit) {
         if (equipo.nombre.isBlank() || equipo.codigo.isBlank() || equipo.clienteId <= 0) {
             _uiState.update { it.copy(error = "Nombre, código y cliente son obligatorios.") }
             return
@@ -106,6 +107,7 @@ class EquipoViewModel(private val repository: EquipoRepository) : ViewModel() {
             }
 
             _uiState.update { it.copy(error = null) }
+            onSuccess()
         }
     }
 
